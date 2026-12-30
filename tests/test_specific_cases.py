@@ -366,3 +366,35 @@ def test_novel_charged_symbols():
     assert decode_eq("[O+1][=P+1][#P-1][#C@@]", "[O+1]=[P+1]=[P-1]#[C@@]")
     assert decode_eq("[=C-1][#S+1][#B]", "[C-1]#[S+1]=B")
 
+
+def test_kekulization_with_odd_cycles():
+    """Tests that kekulization finds valid perfect matchings in delocalized
+    subgraphs with odd cycles (5-membered rings), regardless of the order
+    in which atoms and bonds are stored. Previously, an invalid matching could
+    be returned, giving atoms with two double bonds.
+    """
+    import random
+    from selfies.mol_graph import MolecularGraph
+
+    smiles = "c(c1)c(cc2)c(c(cc3)1)c(c3)c2"  # acenaphthylene
+    expected = sf.decoder(sf.encoder(smiles))
+
+    original = MolecularGraph.kekulize
+
+    def shuffled_kekulize(self):
+        items = list(self._delocal_subgraph.items())
+        random.shuffle(items)
+        self._delocal_subgraph = {
+            k: random.sample(v, len(v)) for k, v in items}
+        return original(self)
+
+    MolecularGraph.kekulize = shuffled_kekulize
+    try:
+        random.seed(0)
+        for _ in range(200):
+            assert sf.decoder(sf.encoder(smiles)).count("=") >= 6
+            sf.encoder(smiles, strict=True)  # no valence violations
+    finally:
+        MolecularGraph.kekulize = original
+
+    assert sf.decoder(sf.encoder(smiles)) == expected
