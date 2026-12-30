@@ -347,10 +347,13 @@ def test_large_selfies_decoding():
     assert decode_eq(large_selfies, expected_smiles)
 
 
-def test_radical_kekulization():
-    """Tests kekulization of aromatic systems with radicals and charges.
+def test_radical_kekulization_electron_counting():
+    """Tests kekulization of aromatic radicals/charges whose valence
+    deficit is even (e.g., a sigma radical) or whose charge changes the
+    standard valence (e.g., [c-], [b-], [n+] without H).
     """
     
+    # original test molecules
     assert roundtrip_eq("c1ccc[c]c1", "C1=CC=C[CH0]=C1")
     assert roundtrip_eq("c1[c]n1(C)", "C1=[CH0]N1C")
     assert roundtrip_eq("c1[C][n+]1(C)", "C=1[CH0][N+1]=1C")
@@ -358,6 +361,22 @@ def test_radical_kekulization():
     assert roundtrip_eq("c1ccn[c-](C)[n+]1=O", "C1=CC=N[C-1](C)[N+1]1=O")
     assert roundtrip_eq("c1ccs[n+]1c2ccccc2", "C=1C=CS[N+1]=1C2=CC=CC=C2")
     assert roundtrip_eq("c1ccs[nH+]1", "C=1C=CS[NH1+1]=1")
+    
+    # sigma radicals with an even number of free electrons
+    assert roundtrip_eq("c1ccc2cc3ccc[c]c3cc2c1", "C1=CC=C2C=C3C=CC=[CH0]C3=CC2=C1")
+    assert roundtrip_eq("[c]1cccc2ccccc12", "[CH0]1=CC=CC2=CC=CC=C12")
+    assert roundtrip_eq("c1cc[c]c[c]1", "C1=CC=[CH0]C=[CH0]1")
+
+    # charges that change the standard valence of the atom
+    assert roundtrip_eq("c1ccc[c-]c1", "C1=CC=C[C-1]=C1")
+    assert roundtrip_eq("c1ccc[b-]c1", "C1=CC=C[B-1]=C1")
+    assert roundtrip_eq("[n+]1ccccc1C", "[N+1]1=CC=CC=C1C")
+
+    # systems with odd number of pi electrons and no perfect matching
+    # in the delocalized subgraph, such input is rejected
+    for smi in ["c1c[c-][cH]c1", "c1ccc[c]c1[c]"]:
+        with pytest.raises(sf.EncoderError):
+            sf.encoder(smi)
     
     
 def test_novel_charged_symbols():
