@@ -30,20 +30,23 @@ def split_selfies(selfies: str) -> Iterator[str]:
     ['[C]', '[=C]', '[F]', '.', '[C]']
     """
 
-    left_idx = selfies.find("[")
-
-    while 0 <= left_idx < len(selfies):
-        right_idx = selfies.find("]", left_idx + 1)
-        if right_idx == -1:
-            raise ValueError("malformed SELFIES string, hanging '[' bracket")
-
-        next_symbol = selfies[left_idx: right_idx + 1]
-        yield next_symbol
-
-        left_idx = right_idx + 1
-        if selfies[left_idx: left_idx + 1] == ".":
+    idx = 0
+    while idx < len(selfies):
+        char = selfies[idx]
+        if char == ".":
             yield "."
-            left_idx += 1
+            idx += 1
+        elif char == "[":
+            right_idx = selfies.find("]", idx + 1)
+            if right_idx == -1:
+                raise ValueError(
+                    "malformed SELFIES string, hanging '[' bracket")
+            yield selfies[idx: right_idx + 1]
+            idx = right_idx + 1
+        else:
+            raise ValueError(
+                "malformed SELFIES string, unexpected character "
+                f"{char!r} at position {idx}")
 
 
 def get_alphabet_from_selfies(selfies_iter: Iterable[str]) -> Set[str]:
