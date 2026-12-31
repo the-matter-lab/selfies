@@ -121,3 +121,18 @@ def test_selfies_to_flat_hot(dataset, dataset_flat_hots):
     # recover original selfies
     recovered = sf.batch_flat_hot_to_selfies(flat_hots, vocab_itos)
     assert batch == [s.replace("[nop]", "") for s in recovered]
+
+
+@pytest.mark.parametrize(
+    "selfies",
+    ["C", "C[C]", "[C]C", "[C] [O]", "[C]]", "[[C]]", "[C][O"],
+)
+def test_split_selfies_malformed(selfies):
+    with pytest.raises(ValueError, match="malformed SELFIES string"):
+        list(sf.split_selfies(selfies))
+
+
+def test_split_selfies_dots():
+    assert list(sf.split_selfies("[C]..[O]")) == ["[C]", ".", ".", "[O]"]
+    assert list(sf.split_selfies(".[C].")) == [".", "[C]", "."]
+
